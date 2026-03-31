@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Anestésicos</title>
+
+<style>
+body { font-family: Arial; background:#eef2f7; text-align:center; }
+.container { max-width:650px; margin:auto; background:white; padding:25px; border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+input, button { padding:10px; margin:8px; }
+button { cursor:pointer; border:none; border-radius:6px; background:#4CAF50; color:white; }
+button:hover { opacity:0.9; }
+#skip { background:#f39c12; }
+#next { background:#3498db; }
+.correct { color:green; font-weight:bold; }
+.incorrect { color:red; font-weight:bold; }
+#timer { font-size:18px; font-weight:bold; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>💉 Quiz Anestésicos</h2>
+
+<div id="start">
+<input id="name" placeholder="Tu nombre">
+<br>
+<button id="startBtn">Iniciar Quiz</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<p id="progress"></p>
+<p id="timer"></p>
+<p id="question"></p>
+
+<input id="answer" placeholder="Escribe tu respuesta">
+<br>
+
+<button id="submit">Responder</button>
+<button id="skip">No estoy seguro</button>
+
+<p id="feedback"></p>
+<button id="next" style="display:none;">Siguiente</button>
+</div>
+
+<div id="result" style="display:none;"></div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+let questions = [
+
+{q:"Anestésico local que bloquea canales de sodio dependientes de voltaje evitando la despolarización neuronal y se usa en procedimientos cortos con rápido inicio", a:["lidocaina","lidocaína"]},
+
+{q:"Anestésico local tipo éster que se metaboliza por pseudocolinesterasa plasmática y tiene riesgo de reacciones alérgicas", a:["procaína","procaina"]},
+
+{q:"Anestésico general inhalado que potencia GABA-A y reduce excitabilidad neuronal, ampliamente usado por su estabilidad hemodinámica", a:["sevoflurano"]},
+
+{q:"Anestésico IV que potencia GABA-A produciendo sedación rápida y es usado para inducción anestésica", a:["propofol"]},
+
+{q:"Anestésico disociativo que antagoniza receptores NMDA produciendo analgesia y alucinaciones", a:["ketamina"]},
+
+{q:"Anestésico local más cardiotóxico por su alta liposolubilidad y unión a proteínas", a:["bupivacaina","bupivacaína"]},
+
+{q:"Anestésico general inhalado con bajo metabolismo hepático y rápida eliminación pulmonar", a:["desflurano"]},
+
+{q:"Fármaco que bloquea canales de sodio y puede causar metahemoglobinemia como efecto adverso", a:["benzocaina","benzocaína"]},
+
+{q:"Anestésico IV que produce depresión respiratoria y disminuye presión intracraneal", a:["propofol"]},
+
+{q:"Anestésico local que combina acción rápida y duración intermedia, ampliamente usado en odontología", a:["lidocaina","lidocaína"]},
+
+{q:"Anestésico inhalado que puede causar hipertermia maligna en pacientes susceptibles", a:["halotano","sevoflurano","desflurano"]},
+
+{q:"Fármaco usado en anestesia que actúa como agonista GABA-A aumentando la inhibición neuronal", a:["propofol"]},
+
+{q:"Anestésico local tipo amida metabolizado en hígado con menor riesgo alérgico que ésteres", a:["lidocaina","bupivacaina"]},
+
+{q:"Anestésico que produce analgesia sin deprimir completamente la respiración por acción NMDA", a:["ketamina"]},
+
+{q:"Fármaco anestésico inhalado con rápido inicio y recuperación por baja solubilidad en sangre", a:["desflurano","sevoflurano"]},
+
+{q:"Anestésico local que bloquea la conducción nerviosa impidiendo entrada de sodio y propagación del potencial de acción", a:["lidocaina","bupivacaina","procaina"]},
+
+{q:"Fármaco que puede causar hipotensión significativa por vasodilatación durante inducción anestésica", a:["propofol"]},
+
+{q:"Anestésico inhalado que deprime SNC potenciando GABA y reduciendo glutamato", a:["sevoflurano","isoflurano"]},
+
+{q:"Anestésico local cuya toxicidad sistémica afecta SNC y corazón por bloqueo de canales de sodio", a:["bupivacaina","lidocaina"]},
+
+{q:"Fármaco anestésico que aumenta presión intracraneal y puede causar delirios al despertar", a:["ketamina"]},
+
+{q:"Anestésico local que requiere dosis reducida en insuficiencia hepática por metabolismo hepático", a:["lidocaina","bupivacaina"]},
+
+{q:"Anestésico general que produce pérdida rápida de conciencia al potenciar GABA-A y es usado en intubación", a:["propofol"]},
+
+{q:"Fármaco anestésico inhalado con efecto broncodilatador útil en pacientes asmáticos", a:["sevoflurano"]}
+
+];
+
+let selected = [];
+let index = 0;
+let score = 0;
+let timer;
+let timeLeft = 60;
+let answered = false;
+
+function normalize(text){
+return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function startQuiz(){
+let name = document.getElementById("name").value;
+if(!name) return alert("Ingresa tu nombre");
+
+localStorage.setItem("name", name);
+
+selected = questions.sort(()=>0.5-Math.random()).slice(0,10);
+index = 0;
+score = 0;
+
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+
+loadQuestion();
+}
+
+function loadQuestion(){
+answered = false;
+timeLeft = 60;
+
+document.getElementById("answer").value="";
+document.getElementById("feedback").innerHTML="";
+document.getElementById("next").style.display="none";
+
+document.getElementById("progress").innerText=`Pregunta ${index+1}/10`;
+document.getElementById("question").innerText=selected[index].q;
+
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timer = setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText=`⏱️ ${timeLeft}s`;
+
+if(timeLeft<=0){
+clearInterval(timer);
+handleAnswer(null,true);
+}
+},1000);
+}
+
+function handleAnswer(userAnswer, timeout=false){
+if(answered) return;
+answered = true;
+clearInterval(timer);
+
+document.getElementById("answer").disabled = true;
+
+let correctAnswers = selected[index].a.map(a=>normalize(a));
+let user = normalize(userAnswer || "");
+
+let isCorrect = correctAnswers.includes(user);
+
+let points = isCorrect ? Math.round((timeLeft/60)*10) : 0;
+score += points;
+
+let feedback = "";
+
+if(timeout){
+feedback = `❌ Tiempo agotado (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}else if(userAnswer===null){
+feedback = `❌ 0 pts<br>Respuesta: ${correctAnswers[0]}`;
+}else if(isCorrect){
+feedback = `✅ Correcto (+${points})`;
+}else{
+feedback = `❌ Incorrecto (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}
+
+document.getElementById("feedback").innerHTML=feedback;
+document.getElementById("next").style.display="block";
+}
+
+function nextQuestion(){
+document.getElementById("answer").disabled = false;
+index++;
+if(index<10){
+loadQuestion();
+}else{
+endQuiz();
+}
+}
+
+function endQuiz(){
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+let name = localStorage.getItem("name");
+let record = {name, score, date:new Date().toISOString(), tema:"anestesicos"};
+
+let history = JSON.parse(localStorage.getItem("history")||"[]");
+history.push(record);
+localStorage.setItem("history", JSON.stringify(history));
+
+document.getElementById("result").innerHTML = `
+<h3>🎯 Puntaje: ${score}/100</h3>
+<button onclick="location.reload()">Reintentar</button>
+`;
+}
+
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("submit").addEventListener("click", ()=>handleAnswer(document.getElementById("answer").value));
+document.getElementById("skip").addEventListener("click", ()=>handleAnswer(null));
+document.getElementById("next").addEventListener("click", nextQuestion);
+
+});
+</script>
+
+</body>
+</html>
